@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="assets/Icon Conselho SJR.png">
+<title>Dashboard - Ciclo 1 Cangote | Conselho Extraordinário 26</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card2: #20243a;
+    --border: #2d3150;
+    --accent: #5b6ef5;
+    --accent2: #7c3aed;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #1a1d27 0%, #20243a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header .title { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+  header .subtitle { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+  header .badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    padding: 6px 16px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+  }
+
+  nav {
+    display: flex; gap: 4px; padding: 12px 32px;
+    background: var(--card); border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  nav button {
+    background: none; border: none; color: var(--muted); padding: 8px 18px;
+    border-radius: 8px; cursor: pointer; font-size: 0.85rem; white-space: nowrap;
+    transition: all .2s;
+  }
+  nav button:hover { background: var(--border); color: var(--text); }
+  nav button.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+  .page { display: none; padding: 28px 32px; max-width: 1300px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .card-value { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+  .card-sub { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+  .chart-wrap { position: relative; height: 280px; }
+  .chart-wrap-tall { position: relative; height: 360px; }
+  .chart-wrap-sm { position: relative; height: 220px; }
+
+  .bar-list { display: flex; flex-direction: column; gap: 10px; }
+  .bar-item { }
+  .bar-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .bar-label span { color: var(--text); font-weight: 600; }
+  .bar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+
+  .nps-box {
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 4px;
+  }
+  .nps-score { font-size: 4rem; font-weight: 900; background: linear-gradient(135deg, var(--accent), var(--green)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .nps-label { font-size: 0.8rem; color: var(--muted); }
+
+  .section-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { background: var(--card2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; font-size: 0.8rem; color: var(--muted); }
+  .tag.hot { border-color: var(--accent); color: var(--accent); }
+  .tag.warn { border-color: var(--yellow); color: var(--yellow); }
+  .tag.good { border-color: var(--green); color: var(--green); }
+
+  .insight-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .insight-list li {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--card2); padding: 12px 14px; border-radius: 10px;
+    font-size: 0.87rem; line-height: 1.5;
+  }
+  .insight-list li .icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+
+  .pct-good { color: var(--green); }
+  .pct-warn { color: var(--yellow); }
+  .pct-bad { color: var(--red); }
+
+  .full-w { grid-column: 1 / -1; }
+
+  @media (max-width: 900px) {
+    .grid2, .grid3, .grid4, .kpi-row { grid-template-columns: 1fr; }
+    header { flex-direction: column; gap: 12px; align-items: flex-start; }
+    .page { padding: 16px; }
+    nav { padding: 10px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="title">Conselho Extraordinário 26 | Dashboard Feedback do Ciclo 1 - Cangote 📊 </div>
+    <div class="subtitle">Conselho SERJÚNIOR · Jan–Mar 2026 · 24 respondentes · 24 EJs</div>
+  </div>
+  <div class="badge">✅ 100% de adesão</div>
+</header>
+
+<nav>
+  <button class="active" onclick="showPage('visao')">Visão Geral</button>
+  <button onclick="showPage('valores')">Valores</button>
+  <button onclick="showPage('cangote')">Ciclo Cangote</button>
+  <button onclick="showPage('engajamento')">Engajamento</button>
+  <button onclick="showPage('governanca')">Governança</button>
+  <button onclick="showPage('satisfacao')">Satisfação</button>
+  <button onclick="showPage('insights')">Pontos & Insights</button>
+</nav>
+
+<!-- PÁGINA 1: VISÃO GERAL -->
+<div id="visao" class="page active">
+  <div class="kpi-row">
+    <div class="card">
+      <div class="card-title">NPS da Jornada</div>
+      <div class="card-value" style="color:var(--green)">71</div>
+      <div class="card-sub">18 promotores · 5 neutros · 1 detrator</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Avaliação do Prescon</div>
+      <div class="card-value" style="color:var(--accent)">9,8<span style="font-size:1rem;color:var(--muted)">/10</span></div>
+      <div class="card-sub">87,5% deram nota 10</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Score Médio dos Valores</div>
+      <div class="card-value" style="color:#a78bfa">85,9<span style="font-size:1rem;color:var(--muted)">%</span></div>
+      <div class="card-sub">4 valores avaliados</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Satisfação Geral</div>
+      <div class="card-value" style="color:var(--yellow)">87,0<span style="font-size:1rem;color:var(--muted)">%</span></div>
+      <div class="card-sub">Média das 6 frentes</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Score por Valor</div>
+      <div class="chart-wrap">
+        <canvas id="chartValoresRadar"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Satisfação por Frente da Jornada</div>
+      <div class="chart-wrap">
+        <canvas id="chartSatGeral"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Distribuição NPS (0-10)</div>
+      <div class="chart-wrap-sm">
+        <canvas id="chartNPS"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pilares de Governança da SJR</div>
+      <div class="chart-wrap-sm">
+        <canvas id="chartGovGeral"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PÁGINA 2: VALORES -->
+<div id="valores" class="page">
+  <div class="section-title">Valores do Conselho</div>
+  <div class="grid4">
+    <div class="card" style="border-top: 3px solid var(--accent)">
+      <div class="card-title">Ética e Transparência</div>
+      <div class="card-value pct-good">87,1%</div>
+      <div class="card-sub">6 afirmativas · avg 4,35/5</div>
+    </div>
+    <div class="card" style="border-top: 3px solid #7c3aed">
+      <div class="card-title">Legado em Movimento</div>
+      <div class="card-value pct-good">85,0%</div>
+      <div class="card-sub">5 afirmativas · avg 4,25/5</div>
+    </div>
+    <div class="card" style="border-top: 3px solid #06b6d4">
+      <div class="card-title">Voz da Cambada</div>
+      <div class="card-value pct-good">86,3%</div>
+      <div class="card-sub">5 afirmativas · avg 4,32/5</div>
+    </div>
+    <div class="card" style="border-top: 3px solid var(--green)">
+      <div class="card-title">Conexões Perenes</div>
+      <div class="card-value pct-good">85,1%</div>
+      <div class="card-sub">7 afirmativas · avg 4,26/5</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Comparativo entre Valores</div>
+      <div class="chart-wrap">
+        <canvas id="chartValoresBar"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Detalhe — Ética e Transparência</div>
+      <div class="bar-list" id="barEtica"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Detalhe — Legado em Movimento</div>
+      <div class="bar-list" id="barLegado"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Detalhe — Voz da Cambada</div>
+      <div class="bar-list" id="barVoz"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Detalhe — Conexões Perenes</div>
+      <div class="bar-list" id="barPerenes"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Comparativo — Conexões Perenes</div>
+      <div class="chart-wrap">
+        <canvas id="chartPerenes"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PÁGINA 3: CICLO CANGOTE -->
+<div id="cangote" class="page">
+  <div class="section-title">Ciclo 1 — Cangote: Autoavaliação de Desempenho e Aprendizado</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Comportamento & Postura</div>
+      <div class="bar-list" id="barComportamento"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Conhecimento & Ferramentas</div>
+      <div class="bar-list" id="barConhecimento"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Visão Geral das Competências do Ciclo</div>
+    <div class="chart-wrap-tall">
+      <canvas id="chartCangote"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- PÁGINA 4: ENGAJAMENTO -->
+<div id="engajamento" class="page">
+  <div class="section-title">Engajamento & Bem-estar no Conselho</div>
+
+  <div class="grid3">
+    <div class="card">
+      <div class="card-title">Propósito & Significado</div>
+      <div class="card-value pct-good">89,2%</div>
+      <div class="card-sub">Senso de propósito no trabalho</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Orgulho & Inspiração</div>
+      <div class="card-value pct-good">91,7%</div>
+      <div class="card-sub">Maior score de engajamento</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pertencimento ao Conselho</div>
+      <div class="card-value pct-warn">80,8%</div>
+      <div class="card-sub">Ponto de atenção</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Score por Dimensão de Engajamento</div>
+      <div class="chart-wrap-tall">
+        <canvas id="chartEngBar"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Dimensões de Engajamento</div>
+      <div class="bar-list" id="barEng"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PÁGINA 5: GOVERNANÇA -->
+<div id="governanca" class="page">
+  <div class="section-title">Pilares de Governança da SERJÚNIOR</div>
+
+  <div class="grid4">
+    <div class="card" style="border-top:3px solid var(--green)">
+      <div class="card-title">Transparência</div>
+      <div class="card-value pct-good">4,42<span style="font-size:1rem;color:var(--muted)">/5</span></div>
+      <div class="card-sub">13 deram nota 5</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--accent)">
+      <div class="card-title">Prestação de Contas</div>
+      <div class="card-value pct-good">4,50<span style="font-size:1rem;color:var(--muted)">/5</span></div>
+      <div class="card-sub">15 deram nota 5</div>
+    </div>
+    <div class="card" style="border-top:3px solid #06b6d4">
+      <div class="card-title">Equidade</div>
+      <div class="card-value pct-good">4,33<span style="font-size:1rem;color:var(--muted)">/5</span></div>
+      <div class="card-sub">11 deram nota 5</div>
+    </div>
+    <div class="card" style="border-top:3px solid #a78bfa">
+      <div class="card-title">Resp. Corporativa</div>
+      <div class="card-value pct-good">4,54<span style="font-size:1rem;color:var(--muted)">/5</span></div>
+      <div class="card-sub">15 deram nota 5</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Distribuição por Pilar</div>
+      <div class="chart-wrap">
+        <canvas id="chartGovDetail"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribuição de Notas — Transparência</div>
+      <div class="chart-wrap">
+        <canvas id="chartGovDist"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PÁGINA 6: SATISFAÇÃO -->
+<div id="satisfacao" class="page">
+  <div class="section-title">Satisfação com a Jornada</div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Por Frente da Jornada</div>
+      <div class="chart-wrap">
+        <canvas id="chartSatDetail"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Score por Frente</div>
+      <div class="bar-list" id="barSat"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Distribuição NPS (Recomendação)</div>
+      <div class="chart-wrap">
+        <canvas id="chartNPS2"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="nps-box" style="height:100%; min-height: 240px; justify-content: center;">
+        <div class="nps-score">71</div>
+        <div style="font-size:1.1rem; font-weight:700; margin-top:4px">NPS da Jornada</div>
+        <div class="nps-label" style="margin-top:8px">🟢 Promotores (9-10): <strong>18</strong></div>
+        <div class="nps-label">🟡 Neutros (7-8): <strong>5</strong></div>
+        <div class="nps-label">🔴 Detratores (0-6): <strong>1</strong></div>
+        <div style="margin-top:16px; font-size:0.78rem; color:var(--muted); text-align:center">Zona de Excelência ≥ 75 | Zona Ótima ≥ 50</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PÁGINA 7: INSIGHTS -->
+<div id="insights" class="page">
+  <div class="grid2">
+    <div class="card">
+      <div class="section-title">✅ Pontos Positivos</div>
+      <ul class="insight-list">
+        <li><span class="icon">🏆</span> <div><strong>NPS de 71:</strong> na zona ótima, 75% dos conselheiros são promotores ativos da jornada — sinal de alta satisfação e engajamento real.</div></li>
+        <li><span class="icon">⭐</span> <div><strong>Prescon com 9,8/10:</strong> aprovação quase unânime. 87,5% deram nota máxima, demonstrando confiança na liderança do conselho.</div></li>
+        <li><span class="icon">🤝</span> <div><strong>Relação com o Prescon (95,8%):</strong> maior score individual de todo o ciclo. A relação interpessoal está sólida.</div></li>
+        <li><span class="icon">📚</span> <div><strong>Código de Ética bem absorvido (92,5%):</strong> o maior score de competência no ciclo — ótima assimilação do conteúdo formativo.</div></li>
+        <li><span class="icon">💡</span> <div><strong>Presença e comprometimento (91,7%):</strong> a grande maioria participa de reuniões e justifica ausências, evidenciando cultura de responsabilidade.</div></li>
+        <li><span class="icon">🎯</span> <div><strong>Orgulho com o trabalho (91,7%):</strong> maior score de engajamento. Os conselheiros sentem orgulho da sua atuação.</div></li>
+        <li><span class="icon">📊</span> <div><strong>Responsabilidade Corporativa da SJR (90,8%):</strong> melhor pilar de governança avaliado, junto com Prestação de Contas.</div></li>
+        <li><span class="icon">🌐</span> <div><strong>100% de adesão:</strong> todas as 24 EJs responderam, o que garante representatividade total dos dados.</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="section-title">⚠️ Pontos de Atenção</div>
+      <ul class="insight-list">
+        <li><span class="icon">🔴</span> <div><strong>Confiança mútua entre pares (79,2%):</strong> score mais baixo do ciclo. Apesar do ambiente positivo geral, há oportunidade de fortalecer o vínculo horizontal entre conselheiros.</div></li>
+        <li><span class="icon">🟡</span> <div><strong>Pertencimento ao Conselho SJR (80,8%):</strong> relativamente menor que outros scores. Alguns conselheiros ainda não se sentem plenamente parte do grupo.</div></li>
+        <li><span class="icon">🟡</span> <div><strong>Dedicação de tempo ao Conselho (81,7%):</strong> abaixo da média do ciclo. Gestão de tempo e priorização foram citadas nas respostas abertas como desafios.</div></li>
+        <li><span class="icon">🟡</span> <div><strong>Demandas Assíncronas (83,3%):</strong> frente com menor satisfação. Comunicação fora dos encontros pode ser aprimorada.</div></li>
+        <li><span class="icon">🟡</span> <div><strong>Equidade da SJR (86,7%):</strong> pilar mais baixo de governança — percepção de que há espaço para maior imparcialidade nos processos.</div></li>
+        <li><span class="icon">🔵</span> <div><strong>Conexão com a própria EJ:</strong> vários conselheiros relatam dificuldade em traduzir estratégias da federação para a realidade da sua EJ.</div></li>
+        <li><span class="icon">🔵</span> <div><strong>Aplicação das Lentes (86,7%):</strong> aprendizado inicial sólido, mas a prática das 3 lentes ainda precisa de mais aprofundamento no campo.</div></li>
+        <li><span class="icon">🔵</span> <div><strong>Transparência nos processos:</strong> nas respostas abertas, alguns conselheiros citaram informações chegando de forma tardia (ex: Selo EJ).</div></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 20px">
+    <div class="section-title">🏷️ Temas mais citados nas respostas abertas</div>
+    <div class="tag-cloud">
+      <span class="tag good">Comunicação assertiva</span>
+      <span class="tag good">Escuta ativa</span>
+      <span class="tag good">Pertencimento ao MEJ</span>
+      <span class="tag good">Gestão horizontal</span>
+      <span class="tag good">Troca entre EJs</span>
+      <span class="tag hot">Lentes do conselho</span>
+      <span class="tag hot">Governança corporativa</span>
+      <span class="tag hot">Planejamento estratégico</span>
+      <span class="tag hot">Representatividade da rede</span>
+      <span class="tag warn">Tempo de dedicação</span>
+      <span class="tag warn">Repasse para a EJ</span>
+      <span class="tag warn">Transparência dos processos</span>
+      <span class="tag warn">Tradução de estratégias</span>
+      <span class="tag warn">Informações tardias</span>
+    </div>
+  </div>
+</div>
+
+<script>
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#2d3150';
+
+const COLORS = ['#5b6ef5','#7c3aed','#06b6d4','#22c55e','#f59e0b','#ef4444','#a78bfa','#f472b6'];
+const BLUE = '#5b6ef5';
+const PURPLE = '#7c3aed';
+const CYAN = '#06b6d4';
+const GREEN = '#22c55e';
+
+function makeGradient(ctx, color) {
+  const g = ctx.createLinearGradient(0, 0, 0, 300);
+  g.addColorStop(0, color + 'cc');
+  g.addColorStop(1, color + '33');
+  return g;
+}
+
+// --- VISÃO GERAL ---
+new Chart(document.getElementById('chartValoresRadar'), {
+  type: 'radar',
+  data: {
+    labels: ['Ética e\nTransparência','Legado em\nMovimento','Voz da\nCambada','Conexões\nPerenes'],
+    datasets: [{
+      label: 'Score (%)',
+      data: [87.1, 85.0, 86.3, 85.1],
+      borderColor: BLUE, backgroundColor: BLUE+'33',
+      pointBackgroundColor: BLUE, borderWidth: 2, pointRadius: 5
+    }]
+  },
+  options: { scales: { r: { min: 70, max: 100, grid: { color: '#2d3150' }, pointLabels: { font: { size: 11 } }, ticks: { stepSize: 10, backdropColor: 'transparent' } } }, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('chartSatGeral'), {
+  type: 'bar',
+  data: {
+    labels: ['Conteúdo','Encontros','Demandas\nAssíncronas','Rel. Diretoria','Deliberações','Governança'],
+    datasets: [{
+      label: 'Satisfação (1-5)',
+      data: [4.58, 4.25, 4.17, 4.50, 4.25, 4.25],
+      backgroundColor: COLORS,
+      borderRadius: 8
+    }]
+  },
+  options: { scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 }, grid: { color: '#2d3150' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('chartNPS'), {
+  type: 'bar',
+  data: {
+    labels: ['6','7','7','8','8','9','9','9','9','9','9','9','10','10','10','10','10','10','10','10','10','10','10'],
+    datasets: [{
+      label: 'Notas',
+      data: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1].map((_,i)=>1),
+      backgroundColor: [
+        '#ef4444',
+        '#f59e0b','#f59e0b',
+        '#f59e0b','#f59e0b',
+        '#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e',
+        '#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e','#22c55e'
+      ],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    scales: { y: { display: false }, x: { grid: { display: false } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: () => '1 resposta' } } }
+  }
+});
+
+// Simplified NPS distribution chart
+const npsCtx = document.getElementById('chartNPS');
+npsCtx.parentElement.innerHTML = '<canvas id="chartNPS"></canvas>';
+new Chart(document.getElementById('chartNPS'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Promotores (9-10)', 'Neutros (7-8)', 'Detratores (0-6)'],
+    datasets: [{ data: [18, 5, 1], backgroundColor: ['#22c55e','#f59e0b','#ef4444'], borderWidth: 0 }]
+  },
+  options: { cutout: '65%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } } }
+});
+
+new Chart(document.getElementById('chartGovGeral'), {
+  type: 'bar',
+  data: {
+    labels: ['Transparência','Prestação\nde Contas','Equidade','Resp.\nCorporativa'],
+    datasets: [{ data: [4.42, 4.50, 4.33, 4.54], backgroundColor: [BLUE, GREEN, CYAN,'#a78bfa'], borderRadius: 8 }]
+  },
+  options: { scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 }, grid: { color: '#2d3150' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+});
+
+// --- VALORES ---
+new Chart(document.getElementById('chartValoresBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Ética e\nTransparência','Legado em\nMovimento','Voz da\nCambada','Conexões\nPerenes'],
+    datasets: [{ label: 'Score (%)', data: [87.1, 85.0, 86.3, 85.1], backgroundColor: COLORS.slice(0,4), borderRadius: 10 }]
+  },
+  options: { indexAxis: 'y', scales: { x: { min: 75, max: 100, grid: { color: '#2d3150' } }, y: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+});
+
+function buildBarList(id, items) {
+  const container = document.getElementById(id);
+  if (!container) return;
+  items.forEach(([label, score, max]) => {
+    const maxVal = max || 100;
+    const pct = (score / maxVal) * 100;
+    const color = pct >= 90 ? '#22c55e' : pct >= 85 ? '#5b6ef5' : pct >= 80 ? '#f59e0b' : '#ef4444';
+    const displayVal = max === 5 ? score.toFixed(2) + '/5' : score + '%';
+    container.innerHTML += `
+      <div class="bar-item">
+        <div class="bar-label">${label} <span style="color:${color}">${displayVal}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      </div>`;
+  });
+}
+
+buildBarList('barEtica', [
+  ['Comunicação clara das decisões', 90.0],
+  ['Ambiente ético na EJ', 90.8],
+  ['Deliberações imparciais', 91.7],
+  ['Admite falhas com honestidade', 80.8],
+  ['Separa interesses EJ/Rede', 83.3],
+  ['Questiona desvios de valores', 84.2]
+]);
+
+buildBarList('barLegado', [
+  ['Atua junto à federação', 81.7],
+  ['Compreende a situação da rede', 84.2],
+  ['Mede resultados das ações', 78.3],
+  ['Considera impactos de longo prazo', 86.7],
+  ['Dissemina boas práticas', 84.2]
+]);
+
+buildBarList('barVoz', [
+  ['Ouve e representa as EJs', 87.5],
+  ['EJ participa dos espaços da federação', 82.5],
+  ['Leva problemas reais para a rede', 85.8],
+  ['Cria espaços de escuta na EJ', 84.2],
+  ['Explica decisões da federação à EJ', 91.7]
+]);
+
+buildBarList('barPerenes', [
+  ['Aprende com erros e adapta atuação', 93.3],
+  ['Sente-se parte do Conselho SJR', 82.5],
+  ['Ações essenciais para resultados da EJ', 79.2],
+  ['Compartilha boas práticas com a rede', 81.7],
+  ['Pede ajuda aos pares quando necessário', 84.2],
+  ['Confia e respeita pares com divergência', 88.3],
+  ['Aplica aprendizados do Conselho na EJ', 86.7]
+]);
+
+new Chart(document.getElementById('chartPerenes'), {
+  type: 'bar',
+  data: {
+    labels: ['Aprende\ncom erros','Parte do\nConselho','Ações na EJ','Compartilha\npráticas','Pede ajuda\naos pares','Confia\nnos pares','Aplica na\nEJ'],
+    datasets: [{
+      label: 'Score (%)',
+      data: [93.3, 82.5, 79.2, 81.7, 84.2, 88.3, 86.7],
+      backgroundColor: [93.3,82.5,79.2,81.7,84.2,88.3,86.7].map(s => s >= 90 ? '#22c55e' : s >= 85 ? '#5b6ef5' : s >= 80 ? '#f59e0b' : '#ef4444'),
+      borderRadius: 8
+    }]
+  },
+  options: {
+    scales: { y: { min: 60, max: 100, ticks: { stepSize: 10 }, grid: { color: '#2d3150' } }, x: { grid: { display: false } } },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// --- CANGOTE ---
+buildBarList('barComportamento', [
+  ['Participa das reuniões', 91.7],
+  ['Leva o cargo a sério', 90.0],
+  ['Expressa visões de forma independente', 85.8],
+  ['Dedica tempo ao Conselho SJR', 81.7],
+  ['Trabalha bem com outros', 85.8],
+  ['Boa relação com Prescon', 95.8],
+  ['Boa relação com conselheiros', 88.3],
+  ['Abertura para escutar', 91.7],
+  ['Expressão diplomática', 83.3],
+  ['Comportamento gera confiança', 79.2],
+  ['Ajuda colegas quando solicitado', 90.8]
+]);
+
+buildBarList('barConhecimento', [
+  ['Compreende indicadores da EJ', 90.0],
+  ['Aprendeu sobre Governança', 85.8],
+  ['Lente Articuladora', 87.5],
+  ['Lente Cliente', 86.7],
+  ['Lente Acionista', 86.7],
+  ['Visualiza etapa de deliberação', 88.3],
+  ['Entende o Código de Ética', 92.5]
+]);
+
+const cangoteLabels = [
+  'Presença reuniões','Sério no cargo','Visões independentes','Tempo dedicado','Colaboração','Rel. Prescon','Rel. conselheiros','Escuta ativa','Comunicação diplomática','Gera confiança','Ajuda colegas','Indicadores EJ','Governança','Lente Articuladora','Lente Cliente','Lente Acionista','Etapas deliberação','Código de Ética'
+];
+const cangoteScores = [91.7,90.0,85.8,81.7,85.8,95.8,88.3,91.7,83.3,79.2,90.8,90.0,85.8,87.5,86.7,86.7,88.3,92.5];
+
+new Chart(document.getElementById('chartCangote'), {
+  type: 'bar',
+  data: {
+    labels: cangoteLabels,
+    datasets: [{
+      label: 'Score (%)',
+      data: cangoteScores,
+      backgroundColor: cangoteScores.map(s => s >= 90 ? '#22c55e' : s >= 85 ? '#5b6ef5' : s >= 80 ? '#f59e0b' : '#ef4444'),
+      borderRadius: 6
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    scales: { x: { min: 70, max: 100, grid: { color: '#2d3150' } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } },
+    plugins: { legend: { display: false } },
+    maintainAspectRatio: false
+  }
+});
+
+// --- ENGAJAMENTO ---
+const engLabels = [
+  'Propósito & significado','Orgulho do trabalho','Inspiração','Autonomia no trabalho','Usa talentos plenamente','Criatividade & inovação','Desafiado & instigado','Crescimento pessoal','Realiza o necessário','Progresso em projetos','Gosta das pessoas','Pertencimento ao CSJR','Confia nos colegas','Tem ferramentas adequadas','Tratado com respeito','Ama o trabalho'
+];
+const engScores = [89.2, 91.7, 85.8, 84.2, 90.0, 82.5, 80.8, 91.7, 81.7, 80.8, 93.3, 80.8, 86.7, 83.3, 91.7, 85.0];
+
+new Chart(document.getElementById('chartEngBar'), {
+  type: 'bar',
+  data: {
+    labels: engLabels,
+    datasets: [{
+      label: 'Score (%)',
+      data: engScores,
+      backgroundColor: engScores.map(s => s >= 90 ? '#22c55e' : s >= 85 ? '#5b6ef5' : s >= 80 ? '#f59e0b' : '#ef4444'),
+      borderRadius: 6
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    scales: { x: { min: 65, max: 100, grid: { color: '#2d3150' } }, y: { ticks: { font: { size: 10 } }, grid: { display: false } } },
+    plugins: { legend: { display: false } },
+    maintainAspectRatio: false
+  }
+});
+
+buildBarList('barEng', [
+  ['Propósito & significado', 89.2],
+  ['Orgulho do trabalho', 91.7],
+  ['Inspiração', 85.8],
+  ['Autonomia', 84.2],
+  ['Usa talentos plenamente', 90.0],
+  ['Criatividade & inovação', 82.5],
+  ['Sente-se desafiado', 80.8],
+  ['Crescimento pessoal', 91.7],
+  ['Gosta das pessoas', 93.3],
+  ['Pertencimento ao CSJR', 80.8],
+  ['Confia nos colegas', 86.7],
+  ['Ama o trabalho', 85.0]
+]);
+
+// --- GOVERNANÇA ---
+new Chart(document.getElementById('chartGovDetail'), {
+  type: 'radar',
+  data: {
+    labels: ['Transparência','Prestação\nde Contas','Equidade','Resp.\nCorporativa'],
+    datasets: [{
+      label: 'Média (1-5)',
+      data: [4.42, 4.50, 4.33, 4.54],
+      borderColor: GREEN, backgroundColor: GREEN+'33', pointBackgroundColor: GREEN, borderWidth: 2, pointRadius: 6
+    }]
+  },
+  options: { scales: { r: { min: 1, max: 5, ticks: { stepSize: 1, backdropColor: 'transparent' }, grid: { color: '#2d3150' } } }, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('chartGovDist'), {
+  type: 'bar',
+  data: {
+    labels: ['Nota 3','Nota 4','Nota 5'],
+    datasets: [
+      { label: 'Transparência', data: [3,8,13], backgroundColor: BLUE+'cc', borderRadius: 6 },
+      { label: 'Prestação de Contas', data: [3,6,15], backgroundColor: GREEN+'cc', borderRadius: 6 },
+      { label: 'Equidade', data: [3,10,11], backgroundColor: CYAN+'cc', borderRadius: 6 },
+      { label: 'Resp. Corporativa', data: [0,8,15], backgroundColor: '#a78bfa'+'cc', borderRadius: 6 }
+    ]
+  },
+  options: { scales: { y: { stacked: false, grid: { color: '#2d3150' } }, x: { grid: { display: false } } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 8 } } } }
+});
+
+// --- SATISFAÇÃO ---
+new Chart(document.getElementById('chartSatDetail'), {
+  type: 'bar',
+  data: {
+    labels: ['Conteúdo\nJornada','Encontros','Demandas\nAssíncronas','Rel.\nDiretoria','Deliberações','Governança &\nTransparência'],
+    datasets: [{ label: 'Satisfação (1-5)', data: [4.58,4.25,4.17,4.50,4.25,4.25], backgroundColor: COLORS, borderRadius: 8 }]
+  },
+  options: { scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 }, grid: { color: '#2d3150' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+});
+
+buildBarList('barSat', [
+  ['Conteúdo da Jornada', 4.58, 5],
+  ['Relação com a Diretoria', 4.50, 5],
+  ['Encontros', 4.25, 5],
+  ['Deliberações', 4.25, 5],
+  ['Governança e Transparência', 4.25, 5],
+  ['Demandas Assíncronas', 4.17, 5]
+]);
+
+new Chart(document.getElementById('chartNPS2'), {
+  type: 'bar',
+  data: {
+    labels: ['6','7','8','9','10'],
+    datasets: [{
+      label: 'Respostas',
+      data: [1,2,3,7,11],
+      backgroundColor: ['#ef4444','#f59e0b','#f59e0b','#22c55e','#22c55e'],
+      borderRadius: 8
+    }]
+  },
+  options: { scales: { y: { grid: { color: '#2d3150' }, ticks: { stepSize: 1 } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+});
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
